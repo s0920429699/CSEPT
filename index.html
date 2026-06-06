@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive English Quiz</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .quiz-container {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+        .context-box {
+            background-color: #eef2f5;
+            padding: 15px;
+            border-left: 4px solid #4a90e2;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            line-height: 1.6;
+            display: none;
+        }
+        .question {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .options {
+            font-size: 1em;
+            margin-bottom: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group input[type="text"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        button {
+            background-color: #4a90e2;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #357ab8;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+            line-height: 1.5;
+        }
+        .feedback.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .feedback.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .next-btn-container {
+            margin-top: 20px;
+            text-align: right;
+            display: none;
+        }
+        .progress {
+            text-align: right;
+            font-size: 0.85em;
+            color: #888;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz-app">
+    <div class="progress" id="progress-text">Question 1 of 10</div>
+    
+    <div class="context-box" id="context-box"></div>
+    
+    <div class="question" id="question-text"></div>
+    <div class="options" id="options-text"></div>
+    
+    <div class="input-group" id="input-section">
+        <input type="text" id="answer-input" placeholder="Type your answer (e.g. A, B, or the word itself)..." autocomplete="off">
+        <button id="submit-btn" onclick="submitAnswer()">Submit Answer</button>
+    </div>
+    
+    <div class="feedback" id="feedback-box"></div>
+    
+    <div class="next-btn-container" id="next-btn-container">
+        <button id="next-btn" onclick="nextQuestion()">Next Question</button>
+    </div>
+</div>
+
+<script>
+    // Data extracted from the assessment specifications
+    const clozeContext = "Decades ago, most people listened to music using cassette tapes or CDs. They (6)________ to carry a portable player if they wanted to enjoy music outside. In the early 2000s, digital music files became more (7)________. Compared with physical CDs, digital files took up no physical space and could be easily downloaded. This (8)________ of digital technology caused the market for CD stores to shrink rapidly. Today, streaming services are the norm. However, some music lovers continue to collect vinyl records. They are (9)________ to the warm sound quality of the records. In their minds, the physical experience of playing a record can never be (10)________ by simply tapping a screen. [2]";
+
+    const questions = [
+        {
+            text: "1. The new library is much ________ than the old one we used to visit. [1]",
+            options: "A. large<br>B. larger<br>C. largest<br>D. largely",
+            validAnswers: ["b", "larger"],
+            correctDisplay: "B (larger)",
+            explanation: "Syntactic alignment. The sentence uses the comparative indicator 'than', requiring the comparative adjective form. [4]"
+        },
+        {
+            text: "2. Students are required to hand in their assignments ________ Friday afternoon. [1]",
+            options: "A. in<br>B. on<br>C. at<br>D. by",
+            validAnswers: ["d", "by"],
+            correctDisplay: "D (by)",
+            explanation: "Semantic/Syntactic distinction. 'By' indicates a deadline ('no later than'). Distractors A, B, and C test common prepositional L1 interference. [4]"
+        },
+        {
+            text: "3. Mr. Davis is the teacher ________ class won the science fair last week. [1]",
+            options: "A. who<br>B. whom<br>C. whose<br>D. which",
+            validAnswers: ["c", "whose"],
+            correctDisplay: "C (whose)",
+            explanation: "Syntactic alignment. Tests relative pronouns indicating possession, perfectly mirroring the construct found in the source. [4]"
+        },
+        {
+            text: "4. I remember turning off the lights, but I am not sure ________ I locked the back door. [1]",
+            options: "A. whether<br>B. unless<br>C. although<br>D. since",
+            validAnswers: ["a", "whether"],
+            correctDisplay: "A (whether)",
+            explanation: "Syntactic alignment. Tests noun clause conjunctions following expressions of uncertainty ('not sure'). [4]"
+        },
+        {
+            text: "5. The noise from the construction site was very ________, so we had to close all the windows. [1]",
+            options: "A. annoy<br>B. annoyed<br>C. annoying<br>D. annoyance",
+            validAnswers: ["c", "annoying"],
+            correctDisplay: "C (annoying)",
+            explanation: "Morphological distinction. Tests the differentiation between present participles (causing the feeling) and past participles (experiencing the feeling). [4]"
+        },
+        {
+            context: clozeContext,
+            text: "6. Choose the best answer for blank (6) [2]:",
+            options: "A. could need<br>B. needed<br>C. have needed<br>D. are needing [3]",
+            validAnswers: ["b", "needed"],
+            correctDisplay: "B (needed)",
+            explanation: "Tests past tense consistency within a historical narrative context. [5]"
+        },
+        {
+            context: clozeContext,
+            text: "7. Choose the best answer for blank (7) [2]:",
+            options: "A. familiar<br>B. popular<br>C. formal<br>D. similar [3]",
+            validAnswers: ["b", "popular"],
+            correctDisplay: "B (popular)",
+            explanation: "Vocabulary in context. Mirrors the exact lexical transition style regarding shifting consumer trends. [5]"
+        },
+        {
+            context: clozeContext,
+            text: "8. Choose the best answer for blank (8) [2]:",
+            options: "A. advantage<br>B. challenge<br>C. subject<br>D. pattern [3]",
+            validAnswers: ["a", "advantage"],
+            correctDisplay: "A (advantage)",
+            explanation: "Contextual vocabulary. Digital files taking up no space is a benefit, paralleling the distractor choices from the source material. [5]"
+        },
+        {
+            context: clozeContext,
+            text: "9. Choose the best answer for blank (9) [2]:",
+            options: "A. draw<br>B. drew<br>C. drawing<br>D. drawn [3]",
+            validAnswers: ["d", "drawn"],
+            correctDisplay: "D (drawn)",
+            explanation: "Tests passive voice and participial adjectives ('be drawn to' meaning attracted to), structurally akin to the grammar tested in the source. [5]"
+        },
+        {
+            context: clozeContext,
+            text: "10. Choose the best answer for blank (10) [2]:",
+            options: "A. replaced<br>B. replaced with<br>C. replacing<br>D. replace [3]",
+            validAnswers: ["a", "replaced"],
+            correctDisplay: "A (replaced)",
+            explanation: "Tests passive voice construction ('be replaced by'), mirroring the exact closing sentiment and grammatical structure of the source. [5]"
+        }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+
+    const progressText = document.getElementById('progress-text');
+    const contextBox = document.getElementById('context-box');
+    const questionText = document.getElementById('question-text');
+    const optionsText = document.getElementById('options-text');
+    const answerInput = document.getElementById('answer-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const feedbackBox = document.getElementById('feedback-box');
+    const nextBtnContainer = document.getElementById('next-btn-container');
+    const nextBtn = document.getElementById('next-btn');
+
+    function loadQuestion() {
+        // Reset UI state
+        answerInput.value = '';
+        answerInput.disabled = false;
+        submitBtn.disabled = false;
+        feedbackBox.style.display = 'none';
+        nextBtnContainer.style.display = 'none';
+        feedbackBox.className = 'feedback';
+        
+        const q = questions[currentIndex];
+        
+        progressText.innerText = `Question ${currentIndex + 1} of ${questions.length}`;
+        
+        // Handle optional context box for cloze test
+        if (q.context) {
+            contextBox.innerHTML = `<strong>Context:</strong><br>${q.context}`;
+            contextBox.style.display = 'block';
+        } else {
+            contextBox.style.display = 'none';
+        }
+
+        questionText.innerText = q.text;
+        optionsText.innerHTML = q.options;
+        
+        // Change button text on the last question
+        if (currentIndex === questions.length - 1) {
+            nextBtn.innerText = "Finish Quiz";
+        }
+    }
+
+    function submitAnswer() {
+        const userAnswer = answerInput.value.trim().toLowerCase();
+        
+        if (userAnswer === '') {
+            alert('Please enter an answer before submitting.');
+            return;
+        }
+
+        const q = questions[currentIndex];
+        const isCorrect = q.validAnswers.includes(userAnswer);
+
+        // Lock inputs
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+
+        // Display feedback
+        feedbackBox.style.display = 'block';
+        if (isCorrect) {
+            score++;
+            feedbackBox.classList.add('correct');
+            feedbackBox.innerHTML = `<strong>Correct!</strong> The answer is <strong>${q.correctDisplay}</strong>.<br><br><em>Explanation:</em> ${q.explanation}`;
+        } else {
+            feedbackBox.classList.add('incorrect');
+            feedbackBox.innerHTML = `<strong>Incorrect.</strong> The correct answer is <strong>${q.correctDisplay}</strong>.<br><br><em>Explanation:</em> ${q.explanation}`;
+        }
+
+        // Show Next button
+        nextBtnContainer.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-app').innerHTML = `
+            <div style="text-align: center;">
+                <h2>Quiz Completed!</h2>
+                <p style="font-size: 1.2em;">You scored <strong>${score}</strong> out of <strong>${questions.length}</strong>.</p>
+                <button onclick="location.reload()" style="margin-top: 20px;">Restart Quiz</button>
+            </div>
+        `;
+    }
+
+    // Allow Enter key to trigger submit
+    answerInput.addEventListener("keypress", function(event) {
+        if (event.key === "Enter" && !submitBtn.disabled) {
+            event.preventDefault();
+            submitBtn.click();
+        }
+    });
+
+    // Initialize first question
+    window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
